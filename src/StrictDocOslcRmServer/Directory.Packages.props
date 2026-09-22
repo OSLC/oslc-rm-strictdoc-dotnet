@@ -35,6 +35,7 @@
       Include="OSLC4Net.Domains.RequirementsManagement"
       Version="$(Oslc4NetVersion)"
     />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.90" />
 
     <!-- Test -->
     <PackageVersion

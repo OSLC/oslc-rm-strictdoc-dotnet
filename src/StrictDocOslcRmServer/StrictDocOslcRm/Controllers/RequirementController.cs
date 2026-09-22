@@ -21,7 +21,8 @@ namespace StrictDocOslcRm.Controllers;
 public class RequirementController(
     ILogger<RequirementController> logger,
     IBaseUrlService baseUrlService,
-    IStrictDocService strictDocService
+    IStrictDocService strictDocService,
+    IRequirementMarkupSanitizer requirementMarkupSanitizer
 ) : Controller
 {
     /// <summary>
@@ -68,6 +69,8 @@ public class RequirementController(
             {
                 Requirement = requirement,
                 RequirementUri = requirementUri,
+                SanitizedTitle = requirementMarkupSanitizer.SanitizeTitle(requirement.Title),
+                SanitizedDescription = requirementMarkupSanitizer.SanitizeDescription(requirement.Description)
             };
 
             return preview.ToLower() switch

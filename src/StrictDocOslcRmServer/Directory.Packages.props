@@ -5,7 +5,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <DotnetRuntimeVersion>11.0.0-rc.1.26425.128</DotnetRuntimeVersion>
-    <Oslc4NetVersion>0.7.0-preview.8</Oslc4NetVersion>
+    <Oslc4NetVersion>0.7.0-preview.9</Oslc4NetVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="System.Text.Json" Version="$(DotnetRuntimeVersion)" />

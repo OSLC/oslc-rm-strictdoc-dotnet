@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   format:
-    name: Format (dotnet format)
+    name: Format (csharpier)
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -47,12 +47,12 @@ jobs:
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           dotnet-version: 11.x
-      - name: Restore dependencies
-        run: dotnet restore
-      - name: Verify formatting
+      - name: Install CSharpier
         run: |
-          dotnet format style --verify-no-changes
-          dotnet format whitespace --verify-no-changes
+          dotnet tool install -g csharpier
+          echo "$HOME/.dotnet/tools" >> $GITHUB_PATH
+      - name: Verify formatting
+        run: csharpier check .
 
   test:
     needs: [format]
@@ -102,7 +102,7 @@ jobs:
         # env:
         #   cache-name: cache-node-modules
         with:
-          # npm cache files are stored in `~/.npm` on Linux/macOS
+          # npm cache uses /home/runner/.npm on Linux/macOS
           path: ${{ env.NUGET_PACKAGES }}
           key: ${{ runner.os }}-nuget-${{ matrix.version.target }}-${{ hashFiles('.github/workflows/build.yml', '**/Directory.Build.props', '**/packages.config', '**/packages.lock.json', '**/*.slnx', '**/*.csproj') }}
       - name: Restore dependencies
@@ -113,6 +113,10 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release --no-build --coverage --report-trx
       # - name: Upload coverage reports to Codecov
-      #   uses: codecov/codecov-action@18283e04ce6e62d37312384ff67231eb8fd56d24 # v5.4.3
-      #   env:
-      #     CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      #   uses: codecov/codecov-action@18273e04ce6e62d37312384ff67231eb8fd56d24 # v5.0.2
+      #   with:
+      #     files: ./coverage.xml
+      #     flags: unittests
+      #     name: codecov-umbrella
+      #     fail_ci_if_error: true
+      #     token: ${{ secrets.CODECOV_TOKEN }} # not required for public repos

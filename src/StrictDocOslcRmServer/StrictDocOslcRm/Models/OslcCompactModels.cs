@@ -8,7 +8,10 @@ namespace StrictDocOslcRm.Models;
 /// OSLC Compact resource describing how to display a resource preview.
 /// See https://docs.oasis-open-projects.org/oslc-op/core/v3.0/ps01/resource-preview.html
 /// </summary>
-[OslcResourceShape(title = "Compact Resource Shape", describes = new[] { OslcConstants.TYPE_COMPACT })]
+[OslcResourceShape(
+    title = "Compact Resource Shape",
+    describes = new[] { OslcConstants.TYPE_COMPACT }
+)]
 [OslcNamespace(OslcConstants.OSLC_CORE_NAMESPACE)]
 public class Compact : AbstractResource
 {
@@ -136,7 +139,10 @@ public class Compact : AbstractResource
 /// An HTML representation of a resource that can be embedded in another user interface.
 /// See https://docs.oasis-open-projects.org/oslc-op/core/v3.0/ps01/resource-preview.html
 /// </summary>
-[OslcResourceShape(title = "Preview Resource Shape", describes = new[] { OslcConstants.TYPE_PREVIEW })]
+[OslcResourceShape(
+    title = "Preview Resource Shape",
+    describes = new[] { OslcConstants.TYPE_PREVIEW }
+)]
 [OslcNamespace(OslcConstants.OSLC_CORE_NAMESPACE)]
 public class Preview
 {

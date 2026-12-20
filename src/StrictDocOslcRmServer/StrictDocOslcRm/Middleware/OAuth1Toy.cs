@@ -10,22 +10,23 @@ public static class ToyOAuth1AspNetExtensions
     // REVISIT: Replace this toy OAuth1 implementation with a production-grade OAuth
     // provider/consumer registry with durable storage, admin approval workflow,
     // nonce expiry, key rotation, and audited token revocation.
-    public static IServiceCollection AddToyOAuth1(this IServiceCollection services,
-        IConfiguration configuration)
+    public static IServiceCollection AddToyOAuth1(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
     {
         services.Configure<ForwardedHeadersOptions>(o =>
         {
-            o.ForwardedHeaders =
-                ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto;
+            o.ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto;
         });
 
         var storePath = configuration["OAuth1:StorePath"]
-                        ?? Environment.GetEnvironmentVariable("OAUTH1_STORE")
-                        ?? "oauth-store.json";
+            ?? Environment.GetEnvironmentVariable("OAUTH1_STORE")
+            ?? "oauth-store.json";
         var publicBaseUrl = Environment.GetEnvironmentVariable("PUBLIC_BASE_URL")
-                            ?? configuration["OSLC:PublicBaseUrl"]
-                            ?? configuration["OSLC:PublicBaseUri"]
-                            ?? "";
+            ?? configuration["OSLC:PublicBaseUrl"]
+            ?? configuration["OSLC:PublicBaseUri"]
+            ?? "";
         var seedClients = GetSeedClients(configuration);
 
         services.AddSingleton(new OAuthStore(storePath, seedClients));
@@ -35,7 +36,8 @@ public static class ToyOAuth1AspNetExtensions
 
     private static IReadOnlyList<Client> GetSeedClients(IConfiguration configuration)
     {
-        return configuration.GetSection("OAuth1:SeedClients")
+        return configuration
+            .GetSection("OAuth1:SeedClients")
             .GetChildren()
             .Select(section =>
             {
@@ -53,23 +55,27 @@ public static class ToyOAuth1AspNetExtensions
                     Name = section["Name"] ?? key,
                     Approved = bool.TryParse(section["Approved"], out var approved)
                         ? approved
-                        : true
+                        : true,
                 };
             })
             .OfType<Client>()
             .ToArray();
     }
 
-    public static IEndpointRouteBuilder MapToyOAuth1Provider(this IEndpointRouteBuilder endpoints,
-        string prefix = "/oauth")
+    public static IEndpointRouteBuilder MapToyOAuth1Provider(
+        this IEndpointRouteBuilder endpoints,
+        string prefix = "/oauth"
+    )
     {
         prefix = NormalizePrefix(prefix);
         var authorizePath = prefix + "/authorize";
 
         endpoints.MapPost(prefix + "/request_token", RequestTokenAsync);
-        endpoints.MapGet(authorizePath,
+        endpoints.MapGet(
+            authorizePath,
             (HttpRequest req, HttpContext ctx, OAuthStore store, IAntiforgery antiforgery) =>
-                AuthorizePage(req, ctx, store, antiforgery, authorizePath));
+                AuthorizePage(req, ctx, store, antiforgery, authorizePath)
+        );
         endpoints.MapPost(authorizePath, AuthorizeDecisionAsync);
         endpoints.MapPost(prefix + "/access_token", AccessTokenAsync);
 
@@ -90,8 +96,11 @@ public static class ToyOAuth1AspNetExtensions
         return string.Equals(prefix, "/", StringComparison.Ordinal) ? "" : prefix;
     }
 
-    private static async Task<IResult> RequestTokenAsync(HttpRequest req, OAuthStore store,
-        OAuth1 oauth)
+    private static async Task<IResult> RequestTokenAsync(
+        HttpRequest req,
+        OAuthStore store,
+        OAuth1 oauth
+    )
     {
         var result = await oauth
             .ValidateAsync(req, store, requireToken: false, requireAccessToken: false)
@@ -113,21 +122,30 @@ public static class ToyOAuth1AspNetExtensions
                 Secret = secret,
                 ConsumerKey = result.Consumer!.Key,
                 Callback = callback,
-                Authorized = false
+                Authorized = false,
             };
         });
 
-        return Results.Text(OAuth1.FormEncode(new Dictionary<string, string>
-            (StringComparer.Ordinal)
-        {
-            ["oauth_token"] = token,
-            ["oauth_token_secret"] = secret,
-            ["oauth_callback_confirmed"] = "true"
-        }), "application/x-www-form-urlencoded");
+        return Results.Text(
+            OAuth1.FormEncode(
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["oauth_token"] = token,
+                    ["oauth_token_secret"] = secret,
+                    ["oauth_callback_confirmed"] = "true",
+                }
+            ),
+            "application/x-www-form-urlencoded"
+        );
     }
 
-    private static IResult AuthorizePage(HttpRequest req, HttpContext httpContext, OAuthStore store,
-        IAntiforgery antiforgery, string authorizePath)
+    private static IResult AuthorizePage(
+        HttpRequest req,
+        HttpContext httpContext,
+        OAuthStore store,
+        IAntiforgery antiforgery,
+        string authorizePath
+    )
     {
         var token = req.Query["oauth_token"].ToString();
         if (string.IsNullOrWhiteSpace(token))
@@ -143,16 +161,29 @@ public static class ToyOAuth1AspNetExtensions
             }
 
             var client = store.Data.Clients.FirstOrDefault(c =>
-                string.Equals(c.Key, rt.ConsumerKey, StringComparison.Ordinal));
+                string.Equals(c.Key, rt.ConsumerKey, StringComparison.Ordinal)
+            );
             var tokens = antiforgery.GetAndStoreTokens(httpContext);
             return Results.Content(
-                RenderApprovalPage(authorizePath, token, rt, client, tokens.FormFieldName, tokens.RequestToken!),
-                "text/html");
+                RenderApprovalPage(
+                    authorizePath,
+                    token,
+                    rt,
+                    client,
+                    tokens.FormFieldName,
+                    tokens.RequestToken!
+                ),
+                "text/html"
+            );
         }
     }
 
-    private static async Task<IResult> AuthorizeDecisionAsync(HttpRequest req, HttpContext httpContext,
-        OAuthStore store, IAntiforgery antiforgery)
+    private static async Task<IResult> AuthorizeDecisionAsync(
+        HttpRequest req,
+        HttpContext httpContext,
+        OAuthStore store,
+        IAntiforgery antiforgery
+    )
     {
         if (!req.HasFormContentType)
         {
@@ -192,15 +223,19 @@ public static class ToyOAuth1AspNetExtensions
             store.SaveUnsafe();
         }
 
-        if (!string.IsNullOrWhiteSpace(callback) &&
-            !string.Equals(callback, "oob", StringComparison.Ordinal))
+        if (
+            !string.IsNullOrWhiteSpace(callback)
+            && !string.Equals(callback, "oob", StringComparison.Ordinal)
+        )
         {
-            return RedirectWithOAuthParams(callback, new Dictionary<string, string>
-                (StringComparer.Ordinal)
-            {
-                ["oauth_token"] = token,
-                ["oauth_verifier"] = verifier
-            });
+            return RedirectWithOAuthParams(
+                callback,
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["oauth_token"] = token,
+                    ["oauth_verifier"] = verifier,
+                }
+            );
         }
 
         return Results.Content(RenderApprovedPage(token, verifier), "text/html");
@@ -221,22 +256,29 @@ public static class ToyOAuth1AspNetExtensions
             store.SaveUnsafe();
         }
 
-        if (!string.IsNullOrWhiteSpace(callback) &&
-            !string.Equals(callback, "oob", StringComparison.Ordinal))
+        if (
+            !string.IsNullOrWhiteSpace(callback)
+            && !string.Equals(callback, "oob", StringComparison.Ordinal)
+        )
         {
-            return RedirectWithOAuthParams(callback, new Dictionary<string, string>
-                (StringComparer.Ordinal)
-            {
-                ["oauth_token"] = token,
-                ["oauth_problem"] = "permission_denied"
-            });
+            return RedirectWithOAuthParams(
+                callback,
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["oauth_token"] = token,
+                    ["oauth_problem"] = "permission_denied",
+                }
+            );
         }
 
         return Results.Content(RenderCanceledPage(token), "text/html");
     }
 
-    private static async Task<IResult> AccessTokenAsync(HttpRequest req, OAuthStore store,
-        OAuth1 oauth)
+    private static async Task<IResult> AccessTokenAsync(
+        HttpRequest req,
+        OAuthStore store,
+        OAuth1 oauth
+    )
     {
         var result = await oauth
             .ValidateAsync(req, store, requireToken: true, requireAccessToken: false)
@@ -248,8 +290,10 @@ public static class ToyOAuth1AspNetExtensions
 
         var verifier = OAuth1.LastParam(result.Parameters, "oauth_verifier", "");
         var requestToken = result.RequestToken!;
-        if (!requestToken.Authorized ||
-            !string.Equals(requestToken.Verifier, verifier, StringComparison.Ordinal))
+        if (
+            !requestToken.Authorized
+            || !string.Equals(requestToken.Verifier, verifier, StringComparison.Ordinal)
+        )
         {
             return OAuth1.Error("bad_verifier", StatusCodes.Status401Unauthorized);
         }
@@ -264,91 +308,105 @@ public static class ToyOAuth1AspNetExtensions
                 Token = accessToken,
                 Secret = accessSecret,
                 ConsumerKey = requestToken.ConsumerKey,
-                User = "toy-user"
+                User = "toy-user",
             };
             s.RequestTokens.Remove(requestToken.Token);
         });
 
-        return Results.Text(OAuth1.FormEncode(new Dictionary<string, string>
-            (StringComparer.Ordinal)
-        {
-            ["oauth_token"] = accessToken,
-            ["oauth_token_secret"] = accessSecret
-        }), "application/x-www-form-urlencoded");
+        return Results.Text(
+            OAuth1.FormEncode(
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["oauth_token"] = accessToken,
+                    ["oauth_token_secret"] = accessSecret,
+                }
+            ),
+            "application/x-www-form-urlencoded"
+        );
     }
 
-    private static IResult RedirectWithOAuthParams(string callback,
-        Dictionary<string, string> values)
+    private static IResult RedirectWithOAuthParams(
+        string callback,
+        Dictionary<string, string> values
+    )
     {
         var sep = callback.Contains('?') ? '&' : '?';
         var query = OAuth1.FormEncode(values);
         return Results.Redirect($"{callback}{sep}{query}");
     }
 
-    private static string RenderApprovalPage(string action, string token, RequestToken rt,
-        Client? client, string antiForgeryFieldName, string antiForgeryTokenValue)
+    private static string RenderApprovalPage(
+        string action,
+        string token,
+        RequestToken rt,
+        Client? client,
+        string antiForgeryFieldName,
+        string antiForgeryTokenValue
+    )
     {
         var clientName = string.IsNullOrWhiteSpace(client?.Name) ? rt.ConsumerKey : client!.Name;
         return $$"""
-                 <!doctype html>
-                 <html lang="en">
-                 <head>
-                   <meta charset="utf-8">
-                   <title>Approve OAuth access</title>
-                   <style>
-                     body {margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f6f7f9; color: #1f2937; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
-                     main {width: min(92vw, 36rem); background: white; border: 1px solid #d7dce2; border-radius: 14px; padding: 1.5rem; box-shadow: 0 12px 30px rgb(15 23 42 / 10%); }
-                     h1 {margin: 0 0 .75rem; font-size: 1.35rem; }
-                     dl {display: grid; grid-template-columns: 8rem 1fr; gap: .45rem .8rem; margin: 1rem 0; }
-                     dt {color: #64748b; }
-                     code {overflow - wrap: anywhere; }
-                     .buttons {display: flex; gap: .75rem; margin-top: 1.25rem; }
-                     button {border: 0; border-radius: 9px; padding: .65rem 1rem; cursor: pointer; font-weight: 650; }
-                     button[name=decision][value=approve] {background: #111827; color: white; }
-                     button[name=decision][value=cancel] {background: #e5e7eb; color: #111827; }
-                   </style>
-                 </head>
-                 <body>
-                   <main>
-                     <h1>Approve OAuth access?</h1>
-                     <p>A client is asking this toy OAuth provider for an access token.</p>
-                     <dl>
-                       <dt>Application</dt><dd>{{H(clientName)}}</dd>
-                       <dt>Consumer key</dt><dd><code>{{H(rt.ConsumerKey)}}</code></dd>
-                       <dt>Request token</dt><dd><code>{{H(token)}}</code></dd>
-                       <dt>Callback</dt><dd><code>{{H(rt.Callback)}}</code></dd>
-                     </dl>
-                     <form method="post" action="{{H(action)}}">
-                       <input type="hidden" name="{{H(antiForgeryFieldName)}}" value="{{H(antiForgeryTokenValue)}}">
-                       <input type="hidden" name="oauth_token" value="{{H(token)}}">
-                       <div class="buttons">
-                         <button type="submit" name="decision" value="approve">Approve</button>
-                         <button type="submit" name="decision" value="cancel">Cancel</button>
-                       </div>
-                     </form>
-                   </main>
-                 </body>
-                 </html>
-                 """;
+            <!doctype html>
+            <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <title>Approve OAuth access</title>
+              <style>
+                body {margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f6f7f9; color: #1f2937; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+                main {width: min(92vw, 36rem); background: white; border: 1px solid #d7dce2; border-radius: 14px; padding: 1.5rem; box-shadow: 0 12px 30px rgb(15 23 42 / 10%); }
+                h1 {margin: 0 0 .75rem; font-size: 1.35rem; }
+                dl {display: grid; grid-template-columns: 8rem 1fr; gap: .45rem .8rem; margin: 1rem 0; }
+                dt {color: #64748b; }
+                code {overflow - wrap: anywhere; }
+                .buttons {display: flex; gap: .75rem; margin-top: 1.25rem; }
+                button {border: 0; border-radius: 9px; padding: .65rem 1rem; cursor: pointer; font-weight: 650; }
+                button[name=decision][value=approve] {background: #111827; color: white; }
+                button[name=decision][value=cancel] {background: #e5e7eb; color: #111827; }
+              </style>
+            </head>
+            <body>
+              <main>
+                <h1>Approve OAuth access?</h1>
+                <p>A client is asking this toy OAuth provider for an access token.</p>
+                <dl>
+                  <dt>Application</dt><dd>{{H(clientName)}}</dd>
+                  <dt>Consumer key</dt><dd><code>{{H(rt.ConsumerKey)}}</code></dd>
+                  <dt>Request token</dt><dd><code>{{H(token)}}</code></dd>
+                  <dt>Callback</dt><dd><code>{{H(rt.Callback)}}</code></dd>
+                </dl>
+                <form method="post" action="{{H(action)}}">
+                  <input type="hidden" name="{{H(antiForgeryFieldName)}}" value="{{H(
+                antiForgeryTokenValue
+            )}}">
+                  <input type="hidden" name="oauth_token" value="{{H(token)}}">
+                  <div class="buttons">
+                    <button type="submit" name="decision" value="approve">Approve</button>
+                    <button type="submit" name="decision" value="cancel">Cancel</button>
+                  </div>
+                </form>
+              </main>
+            </body>
+            </html>
+            """;
     }
 
     private static string RenderApprovedPage(string token, string verifier) => $"""
-         <!doctype html>
-         <html lang="en"><body style="font-family: system-ui, sans-serif; padding: 2rem">
-           <h1>OAuth token approved</h1>
-           <p>oauth_token: <code>{H(token)}</code></p>
-           <p>oauth_verifier: <code>{H(verifier)}</code></p>
-         </body></html>
-         """;
+        <!doctype html>
+        <html lang="en"><body style="font-family: system-ui, sans-serif; padding: 2rem">
+          <h1>OAuth token approved</h1>
+          <p>oauth_token: <code>{H(token)}</code></p>
+          <p>oauth_verifier: <code>{H(verifier)}</code></p>
+        </body></html>
+        """;
 
     private static string RenderCanceledPage(string token) => $"""
-                                                               <!doctype html>
-                                                               <html lang="en"><body style="font-family: system-ui, sans-serif; padding: 2rem">
-                                                                 <h1>OAuth request canceled</h1>
-                                                                 <p>The request token was rejected and removed.</p>
-                                                                 <p>oauth_token: <code>{H(token)}</code></p>
-                                                               </body></html>
-                                                               """;
+        <!doctype html>
+        <html lang="en"><body style="font-family: system-ui, sans-serif; padding: 2rem">
+          <h1>OAuth request canceled</h1>
+          <p>The request token was rejected and removed.</p>
+          <p>oauth_token: <code>{H(token)}</code></p>
+        </body></html>
+        """;
 
     private static string H(string value) => System.Net.WebUtility.HtmlEncode(value);
 
@@ -358,7 +416,8 @@ public static class ToyOAuth1AspNetExtensions
         string? SecretType,
         bool? Trusted,
         string? UserId,
-        string? ConsumerKey);
+        string? ConsumerKey
+    );
 
     private static async Task<IResult> RequestConsumerKeyAsync(HttpRequest req, OAuthStore store)
     {
@@ -368,13 +427,9 @@ public static class ToyOAuth1AspNetExtensions
             ? OAuth1.RandomToken()
             : input.ConsumerKey.Trim();
 
-        var secret = string.IsNullOrWhiteSpace(input.Secret)
-            ? "jazzsecret"
-            : input.Secret.Trim();
+        var secret = string.IsNullOrWhiteSpace(input.Secret) ? "jazzsecret" : input.Secret.Trim();
 
-        var name = string.IsNullOrWhiteSpace(input.Name)
-            ? "IBM Jazz"
-            : input.Name.Trim();
+        var name = string.IsNullOrWhiteSpace(input.Name) ? "IBM Jazz" : input.Name.Trim();
 
         store.Upsert(s =>
         {
@@ -382,13 +437,15 @@ public static class ToyOAuth1AspNetExtensions
 
             if (client is null)
             {
-                s.Clients.Add(new Client
-                {
-                    Key = key,
-                    Secret = secret,
-                    Name = name,
-                    Approved = false
-                });
+                s.Clients.Add(
+                    new Client
+                    {
+                        Key = key,
+                        Secret = secret,
+                        Name = name,
+                        Approved = false,
+                    }
+                );
                 return;
             }
 
@@ -406,8 +463,12 @@ public static class ToyOAuth1AspNetExtensions
         return Results.Json(new { key }, contentType: "text/json");
     }
 
-    private static IResult ApproveConsumerKeyPage(HttpRequest req, HttpContext httpContext,
-        OAuthStore store, IAntiforgery antiforgery)
+    private static IResult ApproveConsumerKeyPage(
+        HttpRequest req,
+        HttpContext httpContext,
+        OAuthStore store,
+        IAntiforgery antiforgery
+    )
     {
         var key = req.Query["oauth_consumer_key"].ToString();
         if (string.IsNullOrWhiteSpace(key))
@@ -424,46 +485,55 @@ public static class ToyOAuth1AspNetExtensions
             }
 
             var tokens = antiforgery.GetAndStoreTokens(httpContext);
-            return Results.Content($$"""
-                                    <!doctype html>
-                                    <html lang="en">
-                                    <head>
-                                      <meta charset="utf-8">
-                                      <title>Approve OAuth consumer key</title>
-                                      <style>
-                                        body {margin:0; min-height:100vh; display:grid; place-items:center; background:#f6f7f9; font-family:system-ui,sans-serif; }
-                                        main {width:min(92vw,34rem); background:white; border:1px solid #ddd; border-radius:14px; padding:1.5rem; box-shadow:0 12px 30px rgb(15 23 42 / 10%); }
-                                        code {overflow - wrap:anywhere; }
-                                        .buttons {display:flex; gap:.75rem; margin-top:1.25rem; }
-                                        button {border:0; border-radius:9px; padding:.65rem 1rem; font-weight:650; cursor:pointer; }
-                                        .approve {background:#111827; color:white; }
-                                        .cancel {background:#e5e7eb; color:#111827; }
-                                      </style>
-                                    </head>
-                                    <body>
-                                      <main>
-                                        <h1>Approve OAuth consumer key?</h1>
-                                        <p>This toy provider will allow the client to request OAuth tokens.</p>
-                                        <p><b>Name:</b> {{H(client.Name)}}</p>
-                                        <p><b>Consumer key:</b> <code>{{H(client.Key)}}</code></p>
-                                        <p><b>Status:</b> {{(client.Approved ? "already approved" : "pending")}}</p>
-                                        <form method="post">
-                                          <input type="hidden" name="{{H(tokens.FormFieldName)}}" value="{{H(tokens.RequestToken!)}}">
-                                          <input type="hidden" name="oauth_consumer_key" value="{{H(client.Key)}}">
-                                          <div class="buttons">
-                                            <button class="approve" name="decision" value="approve">Approve</button>
-                                            <button class="cancel" name="decision" value="cancel">Cancel</button>
-                                          </div>
-                                        </form>
-                                      </main>
-                                    </body>
-                                    </html>
-                                    """, "text/html");
+            return Results.Content(
+                $$"""
+                <!doctype html>
+                <html lang="en">
+                <head>
+                  <meta charset="utf-8">
+                  <title>Approve OAuth consumer key</title>
+                  <style>
+                    body {margin:0; min-height:100vh; display:grid; place-items:center; background:#f6f7f9; font-family:system-ui,sans-serif; }
+                    main {width:min(92vw,34rem); background:white; border:1px solid #ddd; border-radius:14px; padding:1.5rem; box-shadow:0 12px 30px rgb(15 23 42 / 10%); }
+                    code {overflow - wrap:anywhere; }
+                    .buttons {display:flex; gap:.75rem; margin-top:1.25rem; }
+                    button {border:0; border-radius:9px; padding:.65rem 1rem; font-weight:650; cursor:pointer; }
+                    .approve {background:#111827; color:white; }
+                    .cancel {background:#e5e7eb; color:#111827; }
+                  </style>
+                </head>
+                <body>
+                  <main>
+                    <h1>Approve OAuth consumer key?</h1>
+                    <p>This toy provider will allow the client to request OAuth tokens.</p>
+                    <p><b>Name:</b> {{H(client.Name)}}</p>
+                    <p><b>Consumer key:</b> <code>{{H(client.Key)}}</code></p>
+                    <p><b>Status:</b> {{(client.Approved ? "already approved" : "pending")}}</p>
+                    <form method="post">
+                      <input type="hidden" name="{{H(tokens.FormFieldName)}}" value="{{H(
+                    tokens.RequestToken!
+                )}}">
+                      <input type="hidden" name="oauth_consumer_key" value="{{H(client.Key)}}">
+                      <div class="buttons">
+                        <button class="approve" name="decision" value="approve">Approve</button>
+                        <button class="cancel" name="decision" value="cancel">Cancel</button>
+                      </div>
+                    </form>
+                  </main>
+                </body>
+                </html>
+                """,
+                "text/html"
+            );
         }
     }
 
-    private static async Task<IResult> ApproveConsumerKeyDecisionAsync(HttpRequest req, HttpContext httpContext,
-        OAuthStore store, IAntiforgery antiforgery)
+    private static async Task<IResult> ApproveConsumerKeyDecisionAsync(
+        HttpRequest req,
+        HttpContext httpContext,
+        OAuthStore store,
+        IAntiforgery antiforgery
+    )
     {
         if (!await antiforgery.IsRequestValidAsync(httpContext).ConfigureAwait(false))
         {
@@ -497,15 +567,18 @@ public static class ToyOAuth1AspNetExtensions
             }
         });
 
-        return Results.Content($"""
-                                <!doctype html>
-                                <html lang="en">
-                                <body style="font-family: system-ui, sans-serif; padding: 2rem">
-                                  <h1>{(decision == "approve" ? "Consumer key approved" : "Consumer key canceled")}</h1>
-                                  <p><code>{H(key)}</code></p>
-                                </body>
-                                </html>
-                                """, "text/html");
+        return Results.Content(
+            $"""
+            <!doctype html>
+            <html lang="en">
+            <body style="font-family: system-ui, sans-serif; padding: 2rem">
+              <h1>{(decision == "approve" ? "Consumer key approved" : "Consumer key canceled")}</h1>
+              <p><code>{H(key)}</code></p>
+            </body>
+            </html>
+            """,
+            "text/html"
+        );
     }
 
     private static async Task<ConsumerKeyRequest> ReadConsumerKeyRequestAsync(HttpRequest req)
@@ -519,15 +592,16 @@ public static class ToyOAuth1AspNetExtensions
                 form["secretType"],
                 bool.TryParse(form["trusted"].ToString(), out var trusted) ? trusted : null,
                 form["userId"],
-                form["oauth_consumer_key"]);
+                form["oauth_consumer_key"]
+            );
         }
 
         if (req.ContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true)
         {
             return await JsonSerializer.DeserializeAsync<ConsumerKeyRequest>(
-                       req.Body,
-                       new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ??
-                   new(null, null, null, null, null, null);
+                req.Body,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            ) ?? new(null, null, null, null, null, null);
         }
 
         return new(null, null, null, null, null, null);
@@ -549,11 +623,16 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
         return $"{req.Scheme}://{req.Host}";
     }
 
-    public async Task<ValidationResult> ValidateAsync(HttpRequest req, OAuthStore store,
-        bool requireToken, bool requireAccessToken)
+    public async Task<ValidationResult> ValidateAsync(
+        HttpRequest req,
+        OAuthStore store,
+        bool requireToken,
+        bool requireAccessToken
+    )
     {
         var allParams = await CollectParametersAsync(req).ConfigureAwait(false);
-        var oauth = allParams.Where(p => p.Key.StartsWith("oauth_", StringComparison.Ordinal))
+        var oauth = allParams
+            .Where(p => p.Key.StartsWith("oauth_", StringComparison.Ordinal))
             .ToDictionary(p => p.Key, p => p.Value.LastOrDefault() ?? "", StringComparer.Ordinal);
 
         string Required(string key) => oauth.TryGetValue(key, out var value) ? value : "";
@@ -564,8 +643,13 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
         var nonce = Required("oauth_nonce");
         var tokenValue = Required("oauth_token");
 
-        if (consumerKey.Length == 0 || signature.Length == 0 || signatureMethod.Length == 0 ||
-            timestamp.Length == 0 || nonce.Length == 0)
+        if (
+            consumerKey.Length == 0
+            || signature.Length == 0
+            || signatureMethod.Length == 0
+            || timestamp.Length == 0
+            || nonce.Length == 0
+        )
         {
             return ValidationResult.Fail("missing_oauth_parameter", allParams);
         }
@@ -575,8 +659,9 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
             return ValidationResult.Fail("unsupported_signature_method", allParams);
         }
 
-        if (!long.TryParse(timestamp, System.Globalization.CultureInfo.InvariantCulture,
-                out var ts))
+        if (
+            !long.TryParse(timestamp, System.Globalization.CultureInfo.InvariantCulture, out var ts)
+        )
         {
             return ValidationResult.Fail("bad_timestamp", allParams);
         }
@@ -595,7 +680,8 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
         lock (store.Gate)
         {
             consumer = store.Data.Clients.FirstOrDefault(c =>
-                string.Equals(c.Key, consumerKey, StringComparison.Ordinal));
+                string.Equals(c.Key, consumerKey, StringComparison.Ordinal)
+            );
             if (consumer is null)
             {
                 return ValidationResult.Fail("unknown_consumer", allParams);
@@ -615,8 +701,13 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
                         return ValidationResult.Fail("unknown_access_token", allParams);
                     }
 
-                    if (!string.Equals(accessToken.ConsumerKey, consumerKey,
-                            StringComparison.Ordinal))
+                    if (
+                        !string.Equals(
+                            accessToken.ConsumerKey,
+                            consumerKey,
+                            StringComparison.Ordinal
+                        )
+                    )
                     {
                         return ValidationResult.Fail("token_consumer_mismatch", allParams);
                     }
@@ -630,8 +721,13 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
                         return ValidationResult.Fail("unknown_request_token", allParams);
                     }
 
-                    if (!string.Equals(requestToken.ConsumerKey, consumerKey,
-                            StringComparison.Ordinal))
+                    if (
+                        !string.Equals(
+                            requestToken.ConsumerKey,
+                            consumerKey,
+                            StringComparison.Ordinal
+                        )
+                    )
                     {
                         return ValidationResult.Fail("token_consumer_mismatch", allParams);
                     }
@@ -642,8 +738,9 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
 
             var nonceKey = $"{consumerKey}:{tokenValue}:{timestamp}:{nonce}";
             store.Data.Nonces.RemoveAll(n => now - n.Timestamp > TimestampSkew.TotalSeconds);
-            if (store.Data.Nonces.Any(n =>
-                    string.Equals(n.Key, nonceKey, StringComparison.Ordinal)))
+            if (
+                store.Data.Nonces.Any(n => string.Equals(n.Key, nonceKey, StringComparison.Ordinal))
+            )
             {
                 return ValidationResult.Fail("nonce_replay", allParams);
             }
@@ -656,8 +753,14 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
         var expected = HmacSha1(baseString, consumer.Secret, tokenSecret);
         if (!FixedEquals(expected, signature))
         {
-            return ValidationResult.Fail("invalid_signature", allParams, consumer, requestToken,
-                accessToken, baseString);
+            return ValidationResult.Fail(
+                "invalid_signature",
+                allParams,
+                consumer,
+                requestToken,
+                accessToken,
+                baseString
+            );
         }
 
         return ValidationResult.Success(allParams, consumer, requestToken, accessToken, baseString);
@@ -685,17 +788,20 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
             }
         }
 
-        var normalized = string.Join("&", pairs
-            .OrderBy(p => PercentEncode(p.Key), StringComparer.Ordinal)
-            .ThenBy(p => PercentEncode(p.Value), StringComparer.Ordinal)
-            .Select(p => $"{PercentEncode(p.Key)}={PercentEncode(p.Value)}"));
+        var normalized = string.Join(
+            "&",
+            pairs
+                .OrderBy(p => PercentEncode(p.Key), StringComparer.Ordinal)
+                .ThenBy(p => PercentEncode(p.Value), StringComparer.Ordinal)
+                .Select(p => $"{PercentEncode(p.Key)}={PercentEncode(p.Value)}")
+        );
 
-        return
-            $"{req.Method.ToUpperInvariant()}&{PercentEncode(baseUrl)}&{PercentEncode(normalized)}";
+        return $"{req.Method.ToUpperInvariant()}&{PercentEncode(baseUrl)}&{PercentEncode(normalized)}";
     }
 
     private static async Task<Dictionary<string, List<string>>> CollectParametersAsync(
-        HttpRequest req)
+        HttpRequest req
+    )
     {
         var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
@@ -804,8 +910,12 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
         foreach (var b in bytes)
         {
             var c = (char)b;
-            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
-                c is '-' or '.' or '_' or '~')
+            if (
+                (c >= 'A' && c <= 'Z')
+                || (c >= 'a' && c <= 'z')
+                || (c >= '0' && c <= '9')
+                || c is '-' or '.' or '_' or '~'
+            )
             {
                 sb.Append(c);
             }
@@ -818,12 +928,14 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
         return sb.ToString();
     }
 
-    public static string FormEncode(Dictionary<string, string> values) => string.Join("&",
-        values.Select(p => $"{PercentEncode(p.Key)}={PercentEncode(p.Value)}"));
+    public static string FormEncode(Dictionary<string, string> values) =>
+        string.Join("&", values.Select(p => $"{PercentEncode(p.Key)}={PercentEncode(p.Value)}"));
 
-    public static string LastParam(Dictionary<string, List<string>> parameters, string key,
-        string fallback = "") =>
-        parameters.TryGetValue(key, out var values) && values.Count > 0 ? values[^1] : fallback;
+    public static string LastParam(
+        Dictionary<string, List<string>> parameters,
+        string key,
+        string fallback = ""
+    ) => parameters.TryGetValue(key, out var values) && values.Count > 0 ? values[^1] : fallback;
 
     private static string HmacSha1(string text, string consumerSecret, string tokenSecret)
     {
@@ -848,10 +960,11 @@ public sealed class OAuth1(string configuredPublicBaseUrl)
     public static IResult Error(string error, int status = StatusCodes.Status401Unauthorized) =>
         Results.Text(
             FormEncode(
-                new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["oauth_problem"] = error
-                }), "application/x-www-form-urlencoded", statusCode: status);
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["oauth_problem"] = error }
+            ),
+            "application/x-www-form-urlencoded",
+            statusCode: status
+        );
 }
 
 public sealed class OAuthStore
@@ -865,7 +978,8 @@ public sealed class OAuthStore
     {
         _path = path;
         Data = File.Exists(path)
-            ? JsonSerializer.Deserialize<Store>(File.ReadAllText(path), JsonOptions) ?? Store.Seed(seedClients)
+            ? JsonSerializer.Deserialize<Store>(File.ReadAllText(path), JsonOptions)
+                ?? Store.Seed(seedClients)
             : Store.Seed(seedClients);
         lock (Gate)
         {
@@ -900,10 +1014,8 @@ public sealed class Store
     public Dictionary<string, AccessToken> AccessTokens { get; set; } = new(StringComparer.Ordinal);
     public List<NonceSeen> Nonces { get; set; } = [];
 
-    public static Store Seed(IReadOnlyCollection<Client>? seedClients) => new()
-    {
-        Clients = seedClients?.ToList() ?? []
-    };
+    public static Store Seed(IReadOnlyCollection<Client>? seedClients) =>
+        new() { Clients = seedClients?.ToList() ?? [] };
 }
 
 public sealed class Client
@@ -945,12 +1057,23 @@ public sealed record ValidationResult(
     Client? Consumer,
     RequestToken? RequestToken,
     AccessToken? AccessToken,
-    string? BaseString)
+    string? BaseString
+)
 {
-    public static ValidationResult Fail(string error, Dictionary<string, List<string>> p,
-        Client? c = null, RequestToken? rt = null, AccessToken? at = null, string? bs = null) =>
-        new(false, error, p, c, rt, at, bs);
+    public static ValidationResult Fail(
+        string error,
+        Dictionary<string, List<string>> p,
+        Client? c = null,
+        RequestToken? rt = null,
+        AccessToken? at = null,
+        string? bs = null
+    ) => new(false, error, p, c, rt, at, bs);
 
-    public static ValidationResult Success(Dictionary<string, List<string>> p, Client c,
-        RequestToken? rt, AccessToken? at, string bs) => new(true, null, p, c, rt, at, bs);
+    public static ValidationResult Success(
+        Dictionary<string, List<string>> p,
+        Client c,
+        RequestToken? rt,
+        AccessToken? at,
+        string bs
+    ) => new(true, null, p, c, rt, at, bs);
 }

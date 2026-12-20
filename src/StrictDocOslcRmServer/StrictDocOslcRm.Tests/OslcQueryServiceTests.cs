@@ -51,11 +51,15 @@ public class OslcQueryServiceTests
             searchTerms: searchTerms,
             pageSize: null,
             page: 1,
-            nextPageUriFactory: page => $"http://localhost/q?page={page}");
+            nextPageUriFactory: page => $"http://localhost/q?page={page}"
+        );
     }
 
     private static IReadOnlyList<string> Ids(OslcQueryOutcome outcome) =>
-        outcome.Members.Select(member => member.Identifier).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        outcome
+            .Members.Select(member => member.Identifier)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToList();
 
     [Test]
     public async Task Baseline_ReturnsAllMembers()
@@ -150,7 +154,8 @@ public class OslcQueryServiceTests
     [Test]
     public async Task InvalidWhere_ThrowsBadRequest()
     {
-        await Assert.That(() => Run("not a valid expression #"))
+        await Assert
+            .That(() => Run("not a valid expression #"))
             .Throws<OslcQueryBadRequestException>();
     }
 
@@ -158,9 +163,16 @@ public class OslcQueryServiceTests
     public async Task Paging_AdvertisesNextPageAndSlices()
     {
         var outcome = _service.Apply(
-            Fixture(), prefix: null, where: null, select: "*", orderBy: null,
-            searchTerms: null, pageSize: 1, page: 1,
-            nextPageUriFactory: page => $"http://localhost/q?page={page}");
+            Fixture(),
+            prefix: null,
+            where: null,
+            select: "*",
+            orderBy: null,
+            searchTerms: null,
+            pageSize: 1,
+            page: 1,
+            nextPageUriFactory: page => $"http://localhost/q?page={page}"
+        );
 
         await Assert.That(outcome.TotalCount).IsEqualTo(2);
         await Assert.That(outcome.Members.Count).IsEqualTo(1);

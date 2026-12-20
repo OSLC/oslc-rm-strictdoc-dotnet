@@ -20,7 +20,8 @@ public sealed record OslcQueryOutcome(
     IReadOnlyList<Requirement> Members,
     int TotalCount,
     IDictionary<string, object> SelectedProperties,
-    string? NextPage);
+    string? NextPage
+);
 
 /// <summary>
 /// Thrown when an OSLC Query expression is syntactically invalid (maps to HTTP 400).
@@ -56,7 +57,8 @@ public interface IOslcQueryService
         string? searchTerms,
         int? pageSize,
         int page,
-        Func<int, string> nextPageUriFactory);
+        Func<int, string> nextPageUriFactory
+    );
 }
 
 public sealed class OslcQueryService : IOslcQueryService
@@ -64,16 +66,18 @@ public sealed class OslcQueryService : IOslcQueryService
     private const string RdfType = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private const string RequirementType = "http://open-services.net/ns/rm#Requirement";
 
-    private static readonly IReadOnlyDictionary<string, string> DefaultPrefixes =
-        new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["dcterms"] = "http://purl.org/dc/terms/",
-            ["oslc"] = "http://open-services.net/ns/core#",
-            ["oslc_rm"] = "http://open-services.net/ns/rm#",
-            ["rdf"] = "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
-            ["rdfs"] = "http://www.w3.org/2000/01/rdf-schema#",
-            ["xsd"] = "http://www.w3.org/2001/XMLSchema#",
-        };
+    private static readonly IReadOnlyDictionary<string, string> DefaultPrefixes = new Dictionary<
+        string,
+        string
+    >(StringComparer.Ordinal)
+    {
+        ["dcterms"] = "http://purl.org/dc/terms/",
+        ["oslc"] = "http://open-services.net/ns/core#",
+        ["oslc_rm"] = "http://open-services.net/ns/rm#",
+        ["rdf"] = "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+        ["rdfs"] = "http://www.w3.org/2000/01/rdf-schema#",
+        ["xsd"] = "http://www.w3.org/2001/XMLSchema#",
+    };
 
     // Maps an OSLC property-definition URI to the CLR accessor on Requirement.
     private static readonly IReadOnlyDictionary<string, PropertyInfo> Accessors = BuildAccessors();
@@ -81,7 +85,11 @@ public sealed class OslcQueryService : IOslcQueryService
     private static Dictionary<string, PropertyInfo> BuildAccessors()
     {
         var map = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
-        foreach (var property in typeof(Requirement).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        foreach (
+            var property in typeof(Requirement).GetProperties(
+                BindingFlags.Public | BindingFlags.Instance
+            )
+        )
         {
             var definition = property.GetCustomAttribute<OslcPropertyDefinition>();
             if (definition is not null && !map.ContainsKey(definition.value))
@@ -102,7 +110,8 @@ public sealed class OslcQueryService : IOslcQueryService
         string? searchTerms,
         int? pageSize,
         int page,
-        Func<int, string> nextPageUriFactory)
+        Func<int, string> nextPageUriFactory
+    )
     {
         var prefixMap = BuildPrefixMap(prefix);
 
@@ -167,7 +176,10 @@ public sealed class OslcQueryService : IOslcQueryService
         }
         catch (ParseException exception)
         {
-            throw new OslcQueryBadRequestException($"Invalid oslc.prefix: {exception.Message}", exception);
+            throw new OslcQueryBadRequestException(
+                $"Invalid oslc.prefix: {exception.Message}",
+                exception
+            );
         }
 
         return map;
@@ -181,7 +193,10 @@ public sealed class OslcQueryService : IOslcQueryService
         }
         catch (ParseException exception)
         {
-            throw new OslcQueryBadRequestException($"Invalid oslc.where: {exception.Message}", exception);
+            throw new OslcQueryBadRequestException(
+                $"Invalid oslc.where: {exception.Message}",
+                exception
+            );
         }
     }
 
@@ -193,7 +208,10 @@ public sealed class OslcQueryService : IOslcQueryService
         }
         catch (ParseException exception)
         {
-            throw new OslcQueryBadRequestException($"Invalid oslc.orderBy: {exception.Message}", exception);
+            throw new OslcQueryBadRequestException(
+                $"Invalid oslc.orderBy: {exception.Message}",
+                exception
+            );
         }
     }
 
@@ -205,13 +223,17 @@ public sealed class OslcQueryService : IOslcQueryService
         }
         catch (ParseException exception)
         {
-            throw new OslcQueryBadRequestException($"Invalid oslc.searchTerms: {exception.Message}", exception);
+            throw new OslcQueryBadRequestException(
+                $"Invalid oslc.searchTerms: {exception.Message}",
+                exception
+            );
         }
     }
 
     private static IDictionary<string, object> BuildSelectedProperties(
         string? select,
-        IDictionary<string, string> prefixMap)
+        IDictionary<string, string> prefixMap
+    )
     {
         // With no oslc.select, OSLC returns the full representation; "*" yields a wildcard map so
         // every property is serialized. An empty plain map would otherwise suppress all properties.
@@ -223,15 +245,17 @@ public sealed class OslcQueryService : IOslcQueryService
         }
         catch (ParseException exception)
         {
-            throw new OslcQueryBadRequestException($"Invalid oslc.select: {exception.Message}", exception);
+            throw new OslcQueryBadRequestException(
+                $"Invalid oslc.select: {exception.Message}",
+                exception
+            );
         }
     }
 
     private static bool MatchesSearchTerms(Requirement requirement, IList<string> terms)
     {
         var haystack = $"{requirement.Title}\n{requirement.Description}\n{requirement.Identifier}";
-        return terms.Any(term =>
-            haystack.Contains(term, StringComparison.OrdinalIgnoreCase));
+        return terms.Any(term => haystack.Contains(term, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool MatchesAll(Requirement requirement, IEnumerable<SimpleTerm> terms)
@@ -245,7 +269,8 @@ public sealed class OslcQueryService : IOslcQueryService
         if (property is null)
         {
             throw new OslcQueryNotImplementedException(
-                "Nested oslc.where terms are not supported by this server.");
+                "Nested oslc.where terms are not supported by this server."
+            );
         }
 
         var propertyUri = property.ns + property.local;
@@ -272,7 +297,8 @@ public sealed class OslcQueryService : IOslcQueryService
 
             default:
                 throw new OslcQueryNotImplementedException(
-                    $"oslc.where term type {term.Type} is not supported by this server.");
+                    $"oslc.where term type {term.Type} is not supported by this server."
+                );
         }
     }
 
@@ -374,27 +400,42 @@ public sealed class OslcQueryService : IOslcQueryService
         };
     }
 
-    private static (string Text, bool IsUri, decimal? Number, DateTimeOffset? Date) Describe(object cell)
+    private static (string Text, bool IsUri, decimal? Number, DateTimeOffset? Date) Describe(
+        object cell
+    )
     {
         switch (cell)
         {
             case Uri uri:
                 return (uri.ToString(), true, null, null);
             case DateTimeOffset dateTimeOffset:
-                return (dateTimeOffset.ToString("O", CultureInfo.InvariantCulture), false, null, dateTimeOffset);
+                return (
+                    dateTimeOffset.ToString("O", CultureInfo.InvariantCulture),
+                    false,
+                    null,
+                    dateTimeOffset
+                );
             case bool boolean:
                 return (boolean ? "true" : "false", false, null, null);
             case string text:
                 return (text, false, null, null);
             default:
-                var formatted = Convert.ToString(cell, CultureInfo.InvariantCulture) ?? string.Empty;
-                return decimal.TryParse(formatted, NumberStyles.Any, CultureInfo.InvariantCulture, out var number)
+                var formatted = Convert.ToString(cell, CultureInfo.InvariantCulture)
+                    ?? string.Empty;
+                return decimal.TryParse(
+                    formatted,
+                    NumberStyles.Any,
+                    CultureInfo.InvariantCulture,
+                    out var number
+                )
                     ? (formatted, false, number, null)
                     : (formatted, false, null, null);
         }
     }
 
-    private static (string Text, bool IsUri, decimal? Number, DateTimeOffset? Date) Describe(Value operand)
+    private static (string Text, bool IsUri, decimal? Number, DateTimeOffset? Date) Describe(
+        Value operand
+    )
     {
         switch (operand)
         {
@@ -403,7 +444,12 @@ public sealed class OslcQueryService : IOslcQueryService
             case BooleanValue boolean:
                 return (boolean.Value ? "true" : "false", false, null, null);
             case DecimalValue dec:
-                return decimal.TryParse(dec.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out var number)
+                return decimal.TryParse(
+                    dec.Value,
+                    NumberStyles.Any,
+                    CultureInfo.InvariantCulture,
+                    out var number
+                )
                     ? (dec.Value, false, number, null)
                     : (dec.Value, false, null, null);
             case LangedStringValue langed:
@@ -417,17 +463,33 @@ public sealed class OslcQueryService : IOslcQueryService
         }
     }
 
-    private static (string Text, bool IsUri, decimal? Number, DateTimeOffset? Date) DescribeTyped(TypedValue typed)
+    private static (string Text, bool IsUri, decimal? Number, DateTimeOffset? Date) DescribeTyped(
+        TypedValue typed
+    )
     {
         var datatype = typed.PrefixedName?.local ?? string.Empty;
-        if (datatype is "dateTime" or "date" &&
-            DateTimeOffset.TryParse(typed.Value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date))
+        if (
+            datatype is "dateTime" or "date"
+            && DateTimeOffset.TryParse(
+                typed.Value,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out var date
+            )
+        )
         {
             return (typed.Value, false, null, date);
         }
 
-        if (datatype is "integer" or "decimal" or "double" or "float" or "long" or "int" &&
-            decimal.TryParse(typed.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out var number))
+        if (
+            datatype is "integer" or "decimal" or "double" or "float" or "long" or "int"
+            && decimal.TryParse(
+                typed.Value,
+                NumberStyles.Any,
+                CultureInfo.InvariantCulture,
+                out var number
+            )
+        )
         {
             return (typed.Value, false, number, null);
         }
@@ -435,7 +497,10 @@ public sealed class OslcQueryService : IOslcQueryService
         return (typed.Value, false, null, null);
     }
 
-    private static IEnumerable<Requirement> ApplyOrderBy(IEnumerable<Requirement> query, SortTerms sortTerms)
+    private static IEnumerable<Requirement> ApplyOrderBy(
+        IEnumerable<Requirement> query,
+        SortTerms sortTerms
+    )
     {
         IOrderedEnumerable<Requirement>? ordered = null;
         foreach (var term in sortTerms.Children)
@@ -443,14 +508,16 @@ public sealed class OslcQueryService : IOslcQueryService
             if (term is not SimpleSortTerm simple || simple.Identifier is null)
             {
                 throw new OslcQueryNotImplementedException(
-                    "Scoped oslc.orderBy terms are not supported by this server.");
+                    "Scoped oslc.orderBy terms are not supported by this server."
+                );
             }
 
             var propertyUri = simple.Identifier.ns + simple.Identifier.local;
             string KeySelector(Requirement requirement) =>
                 GetCells(requirement, propertyUri)
                     .Select(cell => Describe(cell).Text)
-                    .FirstOrDefault() ?? string.Empty;
+                    .FirstOrDefault()
+                ?? string.Empty;
 
             if (ordered is null)
             {

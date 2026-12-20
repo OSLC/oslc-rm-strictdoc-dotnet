@@ -14,7 +14,8 @@ public class BaseUrlService : IBaseUrlService
     public BaseUrlService(
         IConfiguration configuration,
         IHttpContextAccessor httpContextAccessor,
-        ILogger<BaseUrlService> logger)
+        ILogger<BaseUrlService> logger
+    )
     {
         _configuration = configuration;
         _httpContextAccessor = httpContextAccessor;

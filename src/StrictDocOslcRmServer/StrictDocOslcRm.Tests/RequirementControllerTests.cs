@@ -24,7 +24,7 @@ public class RequirementControllerTests : IAsyncDisposable
         _controller = new RequirementController(_logger, _baseUrlService, _strictDocService);
         _controller.ControllerContext = new ControllerContext
         {
-            HttpContext = new DefaultHttpContext()
+            HttpContext = new DefaultHttpContext(),
         };
     }
 
@@ -53,20 +53,26 @@ public class RequirementControllerTests : IAsyncDisposable
         {
             Identifier = uid,
             Title = "Test Requirement",
-            Description = "This is a test requirement"
+            Description = "This is a test requirement",
         };
         _strictDocService.GetRequirementByUidAsync(uid).Returns(requirement);
 
         // Act
-        var result = await _controller.GetRequirementResource(uid, null, null).ConfigureAwait(false);
+        var result = await _controller
+            .GetRequirementResource(uid, null, null)
+            .ConfigureAwait(false);
 
         // Assert
         var okResult = result as OkObjectResult;
         var returnedRequirement = okResult?.Value as Requirement;
-        await Assert.That(returnedRequirement?.InstanceShape)
+        await Assert
+            .That(returnedRequirement?.InstanceShape)
             .IsEqualTo(new Uri($"{baseUrl}/oslc/shapes/requirement"));
-        await Assert.That(_controller.Response.Headers.Link.ToString())
-            .Contains($"<{baseUrl}/oslc/shapes/requirement>; rel=\"http://open-services.net/ns/core#instanceShape\"");
+        await Assert
+            .That(_controller.Response.Headers.Link.ToString())
+            .Contains(
+                $"<{baseUrl}/oslc/shapes/requirement>; rel=\"http://open-services.net/ns/core#instanceShape\""
+            );
         await Verify(okResult?.Value).ConfigureAwait(false);
     }
 }

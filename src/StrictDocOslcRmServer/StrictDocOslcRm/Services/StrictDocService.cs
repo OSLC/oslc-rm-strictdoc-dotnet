@@ -12,7 +12,10 @@ public interface IStrictDocService
 {
     Task<List<StrictDocDocument>> GetDocumentsAsync();
     Task<Requirement?> GetRequirementByUidAsync(string uid);
-    Task<List<Requirement>> GetRequirementsForDocumentAsync(string documentMid, string? baseUrl = null);
+    Task<List<Requirement>> GetRequirementsForDocumentAsync(
+        string documentMid,
+        string? baseUrl = null
+    );
     Task<List<Requirement>> GetAllRequirementsAsync(string? baseUrl = null);
 }
 
@@ -28,11 +31,19 @@ public class StrictDocService : IStrictDocService
     private const string RequirementsCacheKey = "strictdoc_requirements";
     private const string RequirementByUidCachePrefix = "strictdoc_req_";
 
-    public StrictDocService(IMemoryCache cache, ILogger<StrictDocService> logger, IConfiguration configuration)
+    public StrictDocService(
+        IMemoryCache cache,
+        ILogger<StrictDocService> logger,
+        IConfiguration configuration
+    )
     {
         _cache = cache;
         _logger = logger;
-        _jsonFilePath = configuration["StrictDoc:JsonFilePath"] ?? throw new ArgumentNullException(nameof(configuration), "StrictDoc:JsonFilePath configuration is required");
+        _jsonFilePath = configuration["StrictDoc:JsonFilePath"]
+            ?? throw new ArgumentNullException(
+                nameof(configuration),
+                "StrictDoc:JsonFilePath configuration is required"
+            );
     }
 
     public async Task<List<StrictDocDocument>> GetDocumentsAsync()
@@ -64,7 +75,9 @@ public class StrictDocService : IStrictDocService
         }
 
         var requirements = await GetAllRequirementsAsync().ConfigureAwait(false);
-        var requirement = requirements.FirstOrDefault(r => string.Equals(r.Identifier, uid, StringComparison.Ordinal));
+        var requirement = requirements.FirstOrDefault(r =>
+            string.Equals(r.Identifier, uid, StringComparison.Ordinal)
+        );
 
         if (requirement != null)
         {
@@ -79,10 +92,15 @@ public class StrictDocService : IStrictDocService
         return requirement;
     }
 
-    public async Task<List<Requirement>> GetRequirementsForDocumentAsync(string documentMid, string? baseUrl = null)
+    public async Task<List<Requirement>> GetRequirementsForDocumentAsync(
+        string documentMid,
+        string? baseUrl = null
+    )
     {
         var documents = await GetDocumentsAsync().ConfigureAwait(false);
-        var targetDocument = documents.FirstOrDefault(d => string.Equals(d.Mid, documentMid, StringComparison.Ordinal));
+        var targetDocument = documents.FirstOrDefault(d =>
+            string.Equals(d.Mid, documentMid, StringComparison.Ordinal)
+        );
 
         if (targetDocument == null)
         {
@@ -95,18 +113,27 @@ public class StrictDocService : IStrictDocService
             .ToHashSet(StringComparer.Ordinal);
         var requirements = ExtractRequirementsFromNodes(
                 documents.SelectMany(document => document.Nodes).ToList(),
-                baseUrl)
-            .Where(requirement => requirement.Identifier is not null && targetUids.Contains(requirement.Identifier))
+                baseUrl
+            )
+            .Where(requirement =>
+                requirement.Identifier is not null && targetUids.Contains(requirement.Identifier)
+            )
             .ToList();
-        _logger.LogInformation("Found {Count} requirements for document {DocumentMid} ({Title})",
-            requirements.Count, documentMid, targetDocument.Title);
+        _logger.LogInformation(
+            "Found {Count} requirements for document {DocumentMid} ({Title})",
+            requirements.Count,
+            documentMid,
+            targetDocument.Title
+        );
 
         return requirements;
     }
 
     public async Task<List<Requirement>> GetAllRequirementsAsync(string? baseUrl = null)
     {
-        var cacheKey = RequirementsCacheKey + (baseUrl != null ? $"_{StringComparer.Ordinal.GetHashCode(baseUrl)}" : "");
+        var cacheKey =
+            RequirementsCacheKey
+            + (baseUrl != null ? $"_{StringComparer.Ordinal.GetHashCode(baseUrl)}" : "");
 
         if (_cache.TryGetValue(cacheKey, out List<Requirement>? cachedRequirements))
         {
@@ -116,7 +143,8 @@ public class StrictDocService : IStrictDocService
         var documents = await GetDocumentsAsync().ConfigureAwait(false);
         var requirements = ExtractRequirementsFromNodes(
             documents.SelectMany(document => document.Nodes).ToList(),
-            baseUrl);
+            baseUrl
+        );
 
         _cache.Set(cacheKey, requirements, TimeSpan.FromHours(1));
         return requirements;
@@ -133,10 +161,7 @@ public class StrictDocService : IStrictDocService
             }
 
             var jsonContent = await File.ReadAllTextAsync(_jsonFilePath).ConfigureAwait(false);
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            };
+            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 
             var strictDocData = JsonSerializer.Deserialize<StrictDocData>(jsonContent, options);
             return strictDocData?.Documents ?? new List<StrictDocDocument>();
@@ -149,21 +174,28 @@ public class StrictDocService : IStrictDocService
     }
 
     private static List<Requirement> ExtractRequirementsFromNodes(
-        List<StrictDocNode> nodes, string? baseUrl = null)
+        List<StrictDocNode> nodes,
+        string? baseUrl = null
+    )
     {
         var requirementNodes = FlattenRequirementNodes(nodes).ToList();
         var requirementsByUid = requirementNodes.ToDictionary(
             node => node.Uid!,
             CreateRequirementFromNode,
-            StringComparer.Ordinal);
+            StringComparer.Ordinal
+        );
 
         foreach (var sourceNode in requirementNodes)
         {
             var source = requirementsByUid[sourceNode.Uid!];
             foreach (var relation in sourceNode.Relations ?? [])
             {
-                if (!relation.Type.Equals(StrictDocRelationTypes.Parent, StringComparison.OrdinalIgnoreCase) ||
-                    string.IsNullOrWhiteSpace(relation.Value))
+                if (
+                    !relation.Type.Equals(
+                        StrictDocRelationTypes.Parent,
+                        StringComparison.OrdinalIgnoreCase
+                    ) || string.IsNullOrWhiteSpace(relation.Value)
+                )
                 {
                     continue;
                 }
@@ -177,12 +209,19 @@ public class StrictDocService : IStrictDocService
         return requirementNodes.Select(node => requirementsByUid[node.Uid!]).ToList();
     }
 
-    private static IEnumerable<StrictDocNode> FlattenRequirementNodes(IEnumerable<StrictDocNode> nodes)
+    private static IEnumerable<StrictDocNode> FlattenRequirementNodes(
+        IEnumerable<StrictDocNode> nodes
+    )
     {
         foreach (var node in nodes)
         {
-            if (string.Equals(node.NodeType, StrictDocNodeTypes.Requirement, StringComparison.Ordinal) &&
-                !string.IsNullOrWhiteSpace(node.Uid))
+            if (
+                string.Equals(
+                    node.NodeType,
+                    StrictDocNodeTypes.Requirement,
+                    StringComparison.Ordinal
+                ) && !string.IsNullOrWhiteSpace(node.Uid)
+            )
             {
                 yield return node;
             }
@@ -197,8 +236,13 @@ public class StrictDocService : IStrictDocService
         }
     }
 
-    private static void ApplyRmRelation(Requirement source, Requirement? target, string targetUid,
-        string? role, string? baseUrl)
+    private static void ApplyRmRelation(
+        Requirement source,
+        Requirement? target,
+        string targetUid,
+        string? role,
+        string? baseUrl
+    )
     {
         var sourceUri = RequirementUri(source.Identifier!, baseUrl);
         var targetUri = RequirementUri(targetUid, baseUrl);
@@ -257,7 +301,8 @@ public class StrictDocService : IStrictDocService
         var requirement = new Requirement();
 
         // Map UID to Identifier and URI
-        requirement.Identifier = node.Uid ?? throw new InvalidOperationException("Node UID is required for requirement mapping");
+        requirement.Identifier = node.Uid
+            ?? throw new InvalidOperationException("Node UID is required for requirement mapping");
 
         // Map TITLE to Title
         requirement.Title = node.Title ?? "No Title";

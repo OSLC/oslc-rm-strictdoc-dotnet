@@ -14,16 +14,14 @@ public class OAuth1CsrfTests
     public void Setup()
     {
         _tempStorePath = Path.Combine(Path.GetTempPath(), $"oauth-store-{Guid.NewGuid()}.json");
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseSetting("OAuth1:StorePath", _tempStorePath);
-            });
-
-        _client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            AllowAutoRedirect = false
+            builder.UseSetting("OAuth1:StorePath", _tempStorePath);
         });
+
+        _client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false }
+        );
     }
 
     [After(Test)]
@@ -37,7 +35,11 @@ public class OAuth1CsrfTests
 
         if (_tempStorePath != null && File.Exists(_tempStorePath))
         {
-            try { File.Delete(_tempStorePath); } catch { }
+            try
+            {
+                File.Delete(_tempStorePath);
+            }
+            catch { }
         }
     }
 
@@ -58,7 +60,9 @@ public class OAuth1CsrfTests
     public async Task ApproveConsumerKeyPage_RendersAntiforgeryToken()
     {
         // Act: Request approve consumer key page
-        var response = await _client.GetAsync("/oauth/approve_consumer_key?oauth_consumer_key=jazz");
+        var response = await _client.GetAsync(
+            "/oauth/approve_consumer_key?oauth_consumer_key=jazz"
+        );
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         var content = await response.Content.ReadAsStringAsync();
@@ -74,11 +78,13 @@ public class OAuth1CsrfTests
     public async Task AuthorizeDecision_WithoutAntiforgeryToken_ReturnsBadRequest()
     {
         // Act: Post decision without anti-forgery token
-        var formContent = new FormUrlEncodedContent(new[]
-        {
-            new KeyValuePair<string, string>("oauth_token", "some-token"),
-            new KeyValuePair<string, string>("decision", "approve")
-        });
+        var formContent = new FormUrlEncodedContent(
+            new[]
+            {
+                new KeyValuePair<string, string>("oauth_token", "some-token"),
+                new KeyValuePair<string, string>("decision", "approve"),
+            }
+        );
 
         var response = await _client.PostAsync("/oauth/authorize", formContent);
 
@@ -91,11 +97,13 @@ public class OAuth1CsrfTests
     public async Task ApproveConsumerKeyDecision_WithoutAntiforgeryToken_ReturnsBadRequest()
     {
         // Act: Post decision without anti-forgery token
-        var formContent = new FormUrlEncodedContent(new[]
-        {
-            new KeyValuePair<string, string>("oauth_consumer_key", "jazz"),
-            new KeyValuePair<string, string>("decision", "approve")
-        });
+        var formContent = new FormUrlEncodedContent(
+            new[]
+            {
+                new KeyValuePair<string, string>("oauth_consumer_key", "jazz"),
+                new KeyValuePair<string, string>("decision", "approve"),
+            }
+        );
 
         var response = await _client.PostAsync("/oauth/approve_consumer_key", formContent);
 
@@ -108,7 +116,9 @@ public class OAuth1CsrfTests
     public async Task ApproveConsumerKeyDecision_WithValidAntiforgeryToken_Succeeds()
     {
         // Arrange: GET approval page to get cookie and form token
-        var getResponse = await _client.GetAsync("/oauth/approve_consumer_key?oauth_consumer_key=jazz");
+        var getResponse = await _client.GetAsync(
+            "/oauth/approve_consumer_key?oauth_consumer_key=jazz"
+        );
         await Assert.That(getResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
 
         var getHtml = await getResponse.Content.ReadAsStringAsync();
@@ -125,12 +135,14 @@ public class OAuth1CsrfTests
         // Act: POST decision with valid token and cookie
         var request = new HttpRequestMessage(HttpMethod.Post, "/oauth/approve_consumer_key");
         request.Headers.Add("Cookie", cookieHeader);
-        request.Content = new FormUrlEncodedContent(new[]
-        {
-            new KeyValuePair<string, string>("__RequestVerificationToken", tokenValue),
-            new KeyValuePair<string, string>("oauth_consumer_key", "jazz"),
-            new KeyValuePair<string, string>("decision", "approve")
-        });
+        request.Content = new FormUrlEncodedContent(
+            new[]
+            {
+                new KeyValuePair<string, string>("__RequestVerificationToken", tokenValue),
+                new KeyValuePair<string, string>("oauth_consumer_key", "jazz"),
+                new KeyValuePair<string, string>("decision", "approve"),
+            }
+        );
 
         var postResponse = await _client.SendAsync(request);
 

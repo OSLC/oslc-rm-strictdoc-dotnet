@@ -12,8 +12,6 @@
       Include="System.Text.Json"
       Version="$(DotnetRuntimeVersion)"
     />
-    <!-- Pinned >= 1.5.0: 1.4.x is affected by CVE-2026-54570 (GHSA-pgww-w46g-26qg, mXSS via annotation-xml). Also aligns with the oslc4net pin. -->
-    <PackageVersion Include="AngleSharp" Version="1.8.4" />
     <PackageVersion Include="OSLC4Net.Core" Version="$(Oslc4NetVersion)" />
     <PackageVersion
       Include="OSLC4Net.Core.DotNetRdfProvider"

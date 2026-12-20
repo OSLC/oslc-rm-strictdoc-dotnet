@@ -70,7 +70,9 @@ public class RequirementController(
                 Requirement = requirement,
                 RequirementUri = requirementUri,
                 SanitizedTitle = requirementMarkupSanitizer.SanitizeTitle(requirement.Title),
-                SanitizedDescription = requirementMarkupSanitizer.SanitizeDescription(requirement.Description)
+                SanitizedDescription = requirementMarkupSanitizer.SanitizeDescription(
+                    requirement.Description
+                ),
             };
 
             return preview.ToLower() switch

@@ -24,7 +24,12 @@ public class RequirementControllerTests : IAsyncDisposable
         _logger = Substitute.For<ILogger<RequirementController>>();
         _requirementMarkupSanitizer = new RequirementMarkupSanitizer();
 
-        _controller = new RequirementController(_logger, _baseUrlService, _strictDocService, _requirementMarkupSanitizer);
+        _controller = new RequirementController(
+            _logger,
+            _baseUrlService,
+            _strictDocService,
+            _requirementMarkupSanitizer
+        );
         _controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext(),
@@ -97,12 +102,14 @@ public class RequirementControllerTests : IAsyncDisposable
         {
             Identifier = uid,
             Title = xssPayloadTitle,
-            Description = xssPayloadDesc
+            Description = xssPayloadDesc,
         };
         _strictDocService.GetRequirementByUidAsync(uid).Returns(requirement);
 
         // Act
-        var result = await _controller.GetRequirementResource(uid, null, previewType).ConfigureAwait(false);
+        var result = await _controller
+            .GetRequirementResource(uid, null, previewType)
+            .ConfigureAwait(false);
 
         // Assert
         var viewResult = result as ViewResult;

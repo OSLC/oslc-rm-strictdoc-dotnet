@@ -9,8 +9,9 @@ public class RequirementMarkupSanitizerTests
     [Test]
     public async Task SanitizeTitle_PreservesInlineFormattingAndRemovesActiveContent()
     {
-        const string markup = "<span>Use <em>formatted</em> text</span>" +
-                              "<script>alert('xss')</script><img src=x onerror=alert(1)>";
+        const string markup =
+            "<span>Use <em>formatted</em> text</span>"
+            + "<script>alert('xss')</script><img src=x onerror=alert(1)>";
 
         var sanitized = _sanitizer.SanitizeTitle(markup).ToString();
 
@@ -23,10 +24,11 @@ public class RequirementMarkupSanitizerTests
     [Test]
     public async Task SanitizeDescription_PreservesSafeXhtmlAndStripsUnsafeLinksAndAttributes()
     {
-        const string markup = "<div><p>See <strong>details</strong> at " +
-                              "<a href=\"https://example.test/spec\" onclick=\"alert(1)\">spec</a>. " +
-                              "<a href=\"javascript:alert(2)\">unsafe link</a></p>" +
-                              "<svg onload=\"alert(3)\"></svg></div>";
+        const string markup =
+            "<div><p>See <strong>details</strong> at "
+            + "<a href=\"https://example.test/spec\" onclick=\"alert(1)\">spec</a>. "
+            + "<a href=\"javascript:alert(2)\">unsafe link</a></p>"
+            + "<svg onload=\"alert(3)\"></svg></div>";
 
         var sanitized = _sanitizer.SanitizeDescription(markup).ToString();
 
@@ -42,9 +44,10 @@ public class RequirementMarkupSanitizerTests
     [Test]
     public async Task SanitizeDescription_HandlesMathMlHtmlIntegrationPointPayload()
     {
-        const string markup = "<math><annotation-xml encoding=\"text/html\">" +
-                              "<title><a encoding=\"</title><img src=x onerror=alert()>\">" +
-                              "</annotation-xml></math>";
+        const string markup =
+            "<math><annotation-xml encoding=\"text/html\">"
+            + "<title><a encoding=\"</title><img src=x onerror=alert()>\">"
+            + "</annotation-xml></math>";
 
         var sanitized = _sanitizer.SanitizeDescription(markup).ToString();
 

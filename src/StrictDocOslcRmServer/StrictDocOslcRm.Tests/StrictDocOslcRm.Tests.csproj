@@ -14,7 +14,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="OSLC4Net.Core" />
-    <PackageReference Include="OSLC4Net.Core.DotNetRdfProvider"/>
+    <PackageReference Include="OSLC4Net.Core.DotNetRdfProvider" />
     <PackageReference Include="OSLC4Net.Domains.RequirementsManagement" />
     <PackageReference Include="TUnit" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
@@ -22,5 +22,4 @@
     <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
     <PackageReference Include="Verify.TUnit" />
   </ItemGroup>
-
 </Project>

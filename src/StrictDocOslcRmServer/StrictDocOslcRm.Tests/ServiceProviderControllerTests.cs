@@ -25,10 +25,15 @@ public class ServiceProviderControllerTests : IAsyncDisposable
         _oslcQueryService = Substitute.For<IOslcQueryService>();
         _logger = Substitute.For<ILogger<ServiceProviderController>>();
 
-        _controller = new ServiceProviderController(_logger, _baseUrlService, _strictDocService, _oslcQueryService);
+        _controller = new ServiceProviderController(
+            _logger,
+            _baseUrlService,
+            _strictDocService,
+            _oslcQueryService
+        );
         _controller.ControllerContext = new ControllerContext
         {
-            HttpContext = new DefaultHttpContext()
+            HttpContext = new DefaultHttpContext(),
         };
         _controller.TempData = Substitute.For<ITempDataDictionary>();
     }
@@ -58,7 +63,8 @@ public class ServiceProviderControllerTests : IAsyncDisposable
         var req2 = new Requirement { Identifier = "REQ-102", Title = "User Authentication" };
         var req3 = new Requirement { Identifier = "REQ-201", Title = "Performance Monitoring" };
 
-        _strictDocService.GetRequirementsForDocumentAsync(docMid, baseUrl)
+        _strictDocService
+            .GetRequirementsForDocumentAsync(docMid, baseUrl)
             .Returns(new List<Requirement> { req1, req2, req3 });
 
         // Act
@@ -86,7 +92,8 @@ public class ServiceProviderControllerTests : IAsyncDisposable
         var req1 = new Requirement { Identifier = "REQ-101", Title = "System Safety Requirement" };
         var req2 = new Requirement { Identifier = "REQ-102", Title = "User Authentication" };
 
-        _strictDocService.GetRequirementsForDocumentAsync(docMid, baseUrl)
+        _strictDocService
+            .GetRequirementsForDocumentAsync(docMid, baseUrl)
             .Returns(new List<Requirement> { req1, req2 });
 
         // Act

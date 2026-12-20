@@ -16,14 +16,17 @@ public class ServiceProviderController(
     ILogger<ServiceProviderController> logger,
     IBaseUrlService baseUrlService,
     IStrictDocService strictDocService,
-    IOslcQueryService oslcQueryService) : Controller
+    IOslcQueryService oslcQueryService
+) : Controller
 {
     [HttpGet]
     [Route("{documentMid}")]
     public async Task<ActionResult<OSLC4Net.Core.Model.ServiceProvider>> Get(string documentMid)
     {
         var documents = await strictDocService.GetDocumentsAsync();
-        var document = documents.FirstOrDefault(d => string.Equals(d.Mid, documentMid, StringComparison.Ordinal));
+        var document = documents.FirstOrDefault(d =>
+            string.Equals(d.Mid, documentMid, StringComparison.Ordinal)
+        );
 
         if (document == null)
         {
@@ -31,15 +34,17 @@ public class ServiceProviderController(
         }
 
         var baseUrl = baseUrlService.GetBaseUrl().TrimEnd('/');
-        var serviceProviderUri =
-            new Uri($"{baseUrl}/oslc/service_provider/{Uri.EscapeDataString(documentMid)}");
+        var serviceProviderUri = new Uri(
+            $"{baseUrl}/oslc/service_provider/{Uri.EscapeDataString(documentMid)}"
+        );
         var serviceProvider = new OSLC4Net.Core.Model.ServiceProvider();
         serviceProvider.SetAbout(serviceProviderUri);
         serviceProvider.SetDetails([serviceProviderUri]);
         serviceProvider.SetIdentifier(document.Mid);
         serviceProvider.SetTitle(document.Title);
         serviceProvider.SetDescription(
-            $"OSLC Requirements Management service for StrictDoc document: {document.Title}");
+            $"OSLC Requirements Management service for StrictDoc document: {document.Title}"
+        );
 
         var svc = new OSLC4Net.Core.Model.Service();
         svc.SetDomain(new Uri(RM.NS));
@@ -48,11 +53,11 @@ public class ServiceProviderController(
         queryCap.SetTitle("StrictDoc Requirements Query Capability");
         queryCap.SetLabel("StrictDoc Requirements Query Capability");
         queryCap.SetResourceTypes([new Uri(RM.Requirement)]);
-        queryCap.SetResourceShape(
-            new Uri($"{baseUrl}/oslc/shapes/requirement"));
+        queryCap.SetResourceShape(new Uri($"{baseUrl}/oslc/shapes/requirement"));
 
         queryCap.SetQueryBase(
-            new Uri($"{baseUrl}/oslc/service_provider/{documentMid}/requirements"));
+            new Uri($"{baseUrl}/oslc/service_provider/{documentMid}/requirements")
+        );
 
         svc.AddQueryCapability(queryCap);
 
@@ -61,7 +66,8 @@ public class ServiceProviderController(
         selectionDialog.SetTitle("Requirement Selection Dialog");
         selectionDialog.SetLabel("Select Requirement");
         selectionDialog.SetDialog(
-            new Uri($"{baseUrl}/oslc/service_provider/{documentMid}/requirements/selector"));
+            new Uri($"{baseUrl}/oslc/service_provider/{documentMid}/requirements/selector")
+        );
         selectionDialog.SetHintWidth("650px");
         selectionDialog.SetHintHeight("500px");
         selectionDialog.SetResourceTypes([new Uri(RM.Requirement)]);
@@ -90,7 +96,10 @@ public class ServiceProviderController(
             return NotFound($"Document with MID '{documentMid}' not found.");
         }
 
-        var requirements = await strictDocService.GetRequirementsForDocumentAsync(documentMid, baseUrl);
+        var requirements = await strictDocService.GetRequirementsForDocumentAsync(
+            documentMid,
+            baseUrl
+        );
 
         // Set the About URI for each requirement using new format
         foreach (var requirement in requirements)
@@ -118,16 +127,25 @@ public class ServiceProviderController(
                 Request.Query["oslc.searchTerms"],
                 pageSize,
                 page,
-                nextPage => BuildPageUri(queryBase, Request.Query, nextPage));
+                nextPage => BuildPageUri(queryBase, Request.Query, nextPage)
+            );
         }
         catch (OslcQueryBadRequestException exception)
         {
-            logger.LogInformation("Rejected OSLC query for {DocumentMid}: {Message}", documentMid, exception.Message);
+            logger.LogInformation(
+                "Rejected OSLC query for {DocumentMid}: {Message}",
+                documentMid,
+                exception.Message
+            );
             return BadRequest(exception.Message);
         }
         catch (OslcQueryNotImplementedException exception)
         {
-            logger.LogInformation("Unsupported OSLC query for {DocumentMid}: {Message}", documentMid, exception.Message);
+            logger.LogInformation(
+                "Unsupported OSLC query for {DocumentMid}: {Message}",
+                documentMid,
+                exception.Message
+            );
             return StatusCode(501, exception.Message);
         }
 
@@ -139,7 +157,8 @@ public class ServiceProviderController(
             outcome.Members.ToArray(),
             outcome.SelectedProperties,
             outcome.TotalCount,
-            nextPage!);
+            nextPage!
+        );
 
         return Ok(responseInfo);
     }
@@ -153,15 +172,19 @@ public class ServiceProviderController(
     {
         var pairs = query
             .Where(pair => !string.Equals(pair.Key, "page", StringComparison.OrdinalIgnoreCase))
-            .Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value.ToString())}")
+            .Select(pair =>
+                $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value.ToString())}"
+            )
             .Append($"page={page}");
         return $"{queryBase}?{string.Join('&', pairs)}";
     }
 
     [HttpGet]
     [Route("{documentMid}/requirements/{requirementUid}")]
-    public async Task<ActionResult<Requirement>> GetRequirement(string documentMid,
-        string requirementUid)
+    public async Task<ActionResult<Requirement>> GetRequirement(
+        string documentMid,
+        string requirementUid
+    )
     {
         var requirement = await strictDocService.GetRequirementByUidAsync(requirementUid);
 
@@ -185,15 +208,19 @@ public class ServiceProviderController(
     [HttpGet]
     [Route("{documentMid}/requirements/selector")]
     [Produces("text/html", "application/json")]
-    public async Task<IActionResult> RequirementSelector(string documentMid,
-        [FromQuery] string? terms = null)
+    public async Task<IActionResult> RequirementSelector(
+        string documentMid,
+        [FromQuery] string? terms = null
+    )
     {
         var baseUrl = baseUrlService.GetBaseUrl().TrimEnd('/');
         var selectorUri = $"{baseUrl}/oslc/service_provider/{documentMid}/requirements/selector";
 
         // Load all requirements (reuse same sourcing logic as GetRequirements)
-        var requirements =
-            await strictDocService.GetRequirementsForDocumentAsync(documentMid, baseUrl);
+        var requirements = await strictDocService.GetRequirementsForDocumentAsync(
+            documentMid,
+            baseUrl
+        );
         foreach (var r in requirements)
         {
             if (!string.IsNullOrEmpty(r.Identifier))
@@ -208,17 +235,25 @@ public class ServiceProviderController(
         {
             var trimmedTerms = terms.Trim();
             filtered = requirements.Where(r =>
-                (r.Title != null && r.Title.Contains(trimmedTerms, StringComparison.OrdinalIgnoreCase)) ||
-                (r.Identifier != null && r.Identifier.Contains(trimmedTerms, StringComparison.OrdinalIgnoreCase)));
+                (
+                    r.Title != null
+                    && r.Title.Contains(trimmedTerms, StringComparison.OrdinalIgnoreCase)
+                )
+                || (
+                    r.Identifier != null
+                    && r.Identifier.Contains(trimmedTerms, StringComparison.OrdinalIgnoreCase)
+                )
+            );
         }
 
-        var isHtmx = Request.Headers.ContainsKey("HX-Request") || Request.Headers.ContainsKey("hx-request");
+        var isHtmx =
+            Request.Headers.ContainsKey("HX-Request") || Request.Headers.ContainsKey("hx-request");
 
         var model = new RequirementSelectionViewModel
         {
             SelectorUri = selectorUri,
             Terms = terms,
-            Results = filtered
+            Results = filtered,
         };
 
         if (isHtmx)

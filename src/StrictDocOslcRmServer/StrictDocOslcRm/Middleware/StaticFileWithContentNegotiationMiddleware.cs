@@ -12,22 +12,28 @@ public class StaticFileWithContentNegotiationMiddleware
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<StaticFileWithContentNegotiationMiddleware> _logger;
     private readonly string _staticFilesPath;
-    private readonly string[] _oslcContentTypes = {
+    private readonly string[] _oslcContentTypes =
+    {
         "application/rdf+xml",
         "text/turtle",
-        "application/ld+json"
+        "application/ld+json",
     };
 
     public StaticFileWithContentNegotiationMiddleware(
         RequestDelegate next,
         IWebHostEnvironment environment,
         ILogger<StaticFileWithContentNegotiationMiddleware> logger,
-        IConfiguration configuration)
+        IConfiguration configuration
+    )
     {
         _next = next;
         _environment = environment;
         _logger = logger;
-        _staticFilesPath = configuration["StrictDoc:StaticFilesPath"] ?? throw new ArgumentNullException(nameof(configuration), "StrictDoc:StaticFilesPath configuration is required");
+        _staticFilesPath = configuration["StrictDoc:StaticFilesPath"]
+            ?? throw new ArgumentNullException(
+                nameof(configuration),
+                "StrictDoc:StaticFilesPath configuration is required"
+            );
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -46,7 +52,8 @@ public class StaticFileWithContentNegotiationMiddleware
         // Check Accept header for content negotiation
         var acceptHeader = context.Request.Headers.Accept.ToString();
         var requestsOslcContent = _oslcContentTypes.Any(ct =>
-            acceptHeader.Contains(ct, StringComparison.OrdinalIgnoreCase));
+            acceptHeader.Contains(ct, StringComparison.OrdinalIgnoreCase)
+        );
 
         if (!requestsOslcContent)
         {
@@ -67,7 +74,10 @@ public class StaticFileWithContentNegotiationMiddleware
         {
             if (!Directory.Exists(_staticFilesPath))
             {
-                _logger.LogWarning("Static files directory does not exist: {Path}", _staticFilesPath);
+                _logger.LogWarning(
+                    "Static files directory does not exist: {Path}",
+                    _staticFilesPath
+                );
                 return false;
             }
 
@@ -108,15 +118,22 @@ public class StaticFileWithContentNegotiationMiddleware
 
                 await context.Response.SendFileAsync(fullStaticPath).ConfigureAwait(false);
 
-                _logger.LogDebug("Served static file: {FilePath} for request: {RequestPath}",
-                    fullStaticPath, context.Request.Path);
+                _logger.LogDebug(
+                    "Served static file: {FilePath} for request: {RequestPath}",
+                    fullStaticPath,
+                    context.Request.Path
+                );
 
                 return true;
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error serving static file for request: {RequestPath}", context.Request.Path);
+            _logger.LogError(
+                ex,
+                "Error serving static file for request: {RequestPath}",
+                context.Request.Path
+            );
         }
 
         return false;

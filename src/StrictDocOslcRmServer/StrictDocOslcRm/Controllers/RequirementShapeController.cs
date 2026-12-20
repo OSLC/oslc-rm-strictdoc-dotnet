@@ -20,7 +20,8 @@ public class RequirementShapeController(IBaseUrlService baseUrlService) : Contro
             baseUrlService.GetBaseUrl().TrimEnd('/'),
             "oslc/shapes",
             "requirement",
-            typeof(Requirement));
+            typeof(Requirement)
+        );
 
         return Ok(shape);
     }

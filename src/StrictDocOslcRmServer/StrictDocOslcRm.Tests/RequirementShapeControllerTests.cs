@@ -19,7 +19,8 @@ public sealed class RequirementShapeControllerTests
 
         await Assert.That(result?.Value).IsTypeOf<ResourceShape>();
         var shape = (ResourceShape)result!.Value!;
-        await Assert.That(shape.GetAbout()).IsEqualTo(
-            new Uri("https://strictdoc.example.test/oslc/shapes/requirement"));
+        await Assert
+            .That(shape.GetAbout())
+            .IsEqualTo(new Uri("https://strictdoc.example.test/oslc/shapes/requirement"));
     }
 }

@@ -11,7 +11,8 @@ namespace StrictDocOslcRm.Controllers;
 public class RootServicesController(
     ILogger<RootServicesController> logger,
     IBaseUrlService baseUrlService,
-    IConfiguration configuration) : ControllerBase
+    IConfiguration configuration
+) : ControllerBase
 {
     [HttpGet]
     [Produces("application/rdf+xml")]
@@ -21,7 +22,10 @@ public class RootServicesController(
         var appName = "OSLC RM for StrictDoc";
         var baseUrl = baseUrlService.GetBaseUrl().TrimEnd('/');
         var escapedBaseUrl = WebUtility.HtmlEncode(baseUrl);
-        var serviceTitle = WebUtility.HtmlEncode(configuration["OSLC:ServiceTitle"] ?? "OSLC Requirements Management server for StrictDoc");
+        var serviceTitle = WebUtility.HtmlEncode(
+            configuration["OSLC:ServiceTitle"]
+                ?? "OSLC Requirements Management server for StrictDoc"
+        );
         var oauthRequestConsumerKeyUrl = $"{baseUrl}/oauth/request_consumer_key";
         var oauthApprovalModuleUrl = $"{baseUrl}/oauth/approve_consumer_key";
         var oauthRequestTokenUrl = $"{baseUrl}/oauth/request_token";

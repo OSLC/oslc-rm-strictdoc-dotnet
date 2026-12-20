@@ -10,17 +10,20 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddToyOAuth1(builder.Configuration);
 
 // Add services to the container (controllers + views for Razor selection dialog)
-builder.Services.AddControllersWithViews(o => o.OutputFormatters.Insert(0, new OslcRdfOutputFormatter()));
+builder.Services.AddControllersWithViews(o =>
+    o.OutputFormatters.Insert(0, new OslcRdfOutputFormatter())
+);
 
 // Configure CORS to allow requests from any domain
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.SetIsOriginAllowed(_ => true)
-              .WithMethods("GET", "HEAD", "OPTIONS")
-              .AllowAnyHeader()
-              .AllowCredentials();
+        policy
+            .SetIsOriginAllowed(_ => true)
+            .WithMethods("GET", "HEAD", "OPTIONS")
+            .AllowAnyHeader()
+            .AllowCredentials();
     });
 });
 

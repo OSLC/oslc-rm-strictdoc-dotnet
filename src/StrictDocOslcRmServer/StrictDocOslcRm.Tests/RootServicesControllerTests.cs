@@ -26,13 +26,15 @@ public sealed class RootServicesControllerTests
         XNamespace rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
         XNamespace oslc = "http://open-services.net/ns/core#";
         XNamespace jazzDiscovery = "http://jazz.net/xmlns/prod/jazz/discovery/1.0/";
-        var catalog = document.Root!
-            .Element(jazzDiscovery + "oslcCatalogs")!
+        var catalog = document
+            .Root!.Element(jazzDiscovery + "oslcCatalogs")!
             .Element(oslc + "ServiceProviderCatalog");
 
-        await Assert.That(catalog?.Attribute(rdf + "about")?.Value)
+        await Assert
+            .That(catalog?.Attribute(rdf + "about")?.Value)
             .IsEqualTo("https://strictdoc.example.test/oslc/catalog");
-        await Assert.That(catalog?.Element(oslc + "domain")?.Attribute(rdf + "resource")?.Value)
+        await Assert
+            .That(catalog?.Element(oslc + "domain")?.Attribute(rdf + "resource")?.Value)
             .IsEqualTo("http://open-services.net/ns/rm#");
     }
 
@@ -53,24 +55,46 @@ public sealed class RootServicesControllerTests
         XNamespace jazzFoundation = "http://jazz.net/xmlns/prod/jazz/jfs/1.0/";
         var root = document.Root!;
 
-        await Assert.That(root.Element(jazzFoundation + "oauthRealmName")?.Value)
+        await Assert
+            .That(root.Element(jazzFoundation + "oauthRealmName")?.Value)
             .IsEqualTo("OSLC RM for StrictDoc");
-        await Assert.That(root.Element(jazzFoundation + "oauthDomain")?.Value)
+        await Assert
+            .That(root.Element(jazzFoundation + "oauthDomain")?.Value)
             .IsEqualTo("https://strictdoc.example.test");
-        await Assert.That(root.Element(jazzFoundation + "oauthRequestConsumerKeyUrl")?
-                .Attribute(rdf + "resource")?.Value)
+        await Assert
+            .That(
+                root.Element(jazzFoundation + "oauthRequestConsumerKeyUrl")
+                    ?.Attribute(rdf + "resource")
+                    ?.Value
+            )
             .IsEqualTo("https://strictdoc.example.test/oauth/request_consumer_key");
-        await Assert.That(root.Element(jazzFoundation + "oauthApprovalModuleUrl")?
-                .Attribute(rdf + "resource")?.Value)
+        await Assert
+            .That(
+                root.Element(jazzFoundation + "oauthApprovalModuleUrl")
+                    ?.Attribute(rdf + "resource")
+                    ?.Value
+            )
             .IsEqualTo("https://strictdoc.example.test/oauth/approve_consumer_key");
-        await Assert.That(root.Element(jazzFoundation + "oauthRequestTokenUrl")?
-                .Attribute(rdf + "resource")?.Value)
+        await Assert
+            .That(
+                root.Element(jazzFoundation + "oauthRequestTokenUrl")
+                    ?.Attribute(rdf + "resource")
+                    ?.Value
+            )
             .IsEqualTo("https://strictdoc.example.test/oauth/request_token");
-        await Assert.That(root.Element(jazzFoundation + "oauthUserAuthorizationUrl")?
-                .Attribute(rdf + "resource")?.Value)
+        await Assert
+            .That(
+                root.Element(jazzFoundation + "oauthUserAuthorizationUrl")
+                    ?.Attribute(rdf + "resource")
+                    ?.Value
+            )
             .IsEqualTo("https://strictdoc.example.test/oauth/authorize");
-        await Assert.That(root.Element(jazzFoundation + "oauthAccessTokenUrl")?
-                .Attribute(rdf + "resource")?.Value)
+        await Assert
+            .That(
+                root.Element(jazzFoundation + "oauthAccessTokenUrl")
+                    ?.Attribute(rdf + "resource")
+                    ?.Value
+            )
             .IsEqualTo("https://strictdoc.example.test/oauth/access_token");
     }
 }

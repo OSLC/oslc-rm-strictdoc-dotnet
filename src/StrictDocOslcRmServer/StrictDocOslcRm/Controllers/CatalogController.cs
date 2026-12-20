@@ -4,6 +4,7 @@ using OSLC4Net.Domains.RequirementsManagement;
 using StrictDocOslcRm.Services;
 
 namespace StrictDocOslcRm.Controllers;
+
 /// <summary>
 /// OSLC Service Provider Catalog for StrictDoc documents.
 /// Returns a service provider for each StrictDoc document.
@@ -14,7 +15,8 @@ namespace StrictDocOslcRm.Controllers;
 public class CatalogController(
     ILogger<CatalogController> logger,
     IBaseUrlService baseUrlService,
-    IStrictDocService strictDocService) : ControllerBase
+    IStrictDocService strictDocService
+) : ControllerBase
 {
     [HttpGet]
     public async Task<OSLC4Net.Core.Model.ServiceProviderCatalog> Get()
@@ -24,7 +26,8 @@ public class CatalogController(
         catalog.SetAbout(new Uri($"{baseUrl}/oslc/catalog"));
         catalog.SetTitle("StrictDoc Requirements Management Service Provider Catalog");
         catalog.SetDescription(
-            "Service provider catalog for the StrictDoc Requirements Management server");
+            "Service provider catalog for the StrictDoc Requirements Management server"
+        );
         catalog.AddDomain(new Uri(RM.NS));
 
         try
@@ -45,7 +48,9 @@ public class CatalogController(
         return catalog;
     }
 
-    private OSLC4Net.Core.Model.ServiceProvider CreateServiceProvider(StrictDocOslcRm.Models.StrictDocDocument document)
+    private OSLC4Net.Core.Model.ServiceProvider CreateServiceProvider(
+        StrictDocOslcRm.Models.StrictDocDocument document
+    )
     {
         var serviceProvider = new OSLC4Net.Core.Model.ServiceProvider();
 
@@ -62,7 +67,9 @@ public class CatalogController(
         serviceProvider.SetTitle(document.Title);
 
         // Set description
-        serviceProvider.SetDescription($"OSLC Requirements Management service for StrictDoc document: {document.Title}");
+        serviceProvider.SetDescription(
+            $"OSLC Requirements Management service for StrictDoc document: {document.Title}"
+        );
 
         var service = new Service();
         service.SetDomain(new Uri(RM.NS));
@@ -70,23 +77,18 @@ public class CatalogController(
         var queryCapability = new QueryCapability();
         queryCapability.SetTitle("StrictDoc Requirements Query Capability");
         queryCapability.SetLabel("StrictDoc Requirements Query Capability");
-        queryCapability.SetResourceTypes(
-            [new Uri(RM.Requirement)]);
-        queryCapability.SetResourceShape(
-            new Uri($"{baseUrl}/oslc/shapes/requirement"));
-        queryCapability.SetQueryBase(
-            new Uri($"{serviceProviderUri}/requirements"));
+        queryCapability.SetResourceTypes([new Uri(RM.Requirement)]);
+        queryCapability.SetResourceShape(new Uri($"{baseUrl}/oslc/shapes/requirement"));
+        queryCapability.SetQueryBase(new Uri($"{serviceProviderUri}/requirements"));
         service.AddQueryCapability(queryCapability);
 
         var selectionDialog = new Dialog();
         selectionDialog.SetTitle("Requirement Selection Dialog");
         selectionDialog.SetLabel("Select Requirement");
-        selectionDialog.SetDialog(
-            new Uri($"{serviceProviderUri}/requirements/selector"));
+        selectionDialog.SetDialog(new Uri($"{serviceProviderUri}/requirements/selector"));
         selectionDialog.SetHintWidth("650px");
         selectionDialog.SetHintHeight("500px");
-        selectionDialog.SetResourceTypes(
-            [new Uri(RM.Requirement)]);
+        selectionDialog.SetResourceTypes([new Uri(RM.Requirement)]);
         service.SetSelectionDialogs([selectionDialog]);
 
         serviceProvider.SetServices([service]);
